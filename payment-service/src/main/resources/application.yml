@@ -17,7 +17,7 @@ spring:
     hibernate:
       ddl-auto: validate            # Flyway creates tables, Hibernate only checks they match the entities
     properties:
-      hibernate.default_schema: payment  # this service only uses its own schema
+      "[hibernate.default_schema]": payment   # this service only uses its own schema
 
   flyway:
     schemas: payment                     # Flyway creates this schema and runs db/migration/*.sql inside it
