@@ -1,0 +1,59 @@
+# Infrastructure for local development: the database, cache and message broker
+# that the Spring Boot services connect to.
+#
+# Start:   docker compose up -d
+# Status:  docker compose ps
+# Logs:    docker compose logs -f kafka
+# Stop:    docker compose down        (keeps the database data)
+# Reset:   docker compose down -v     (also deletes the database data)
+
+name: ticket-booking
+
+services:
+
+  # PostgreSQL: one database "ticketing", one schema per service
+  # (auth, catalog, booking, payment). Flyway in each service creates its own schema.
+  postgres:
+    image: postgres:16
+    container_name: ticketing-postgres
+    environment:
+      POSTGRES_DB: ticketing
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app        # local dev only, never use in production
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d ticketing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Redis: seat locks with a 10-minute expiry (booking-service)
+  # and request rate limits (api-gateway).
+  redis:
+    image: redis:7
+    container_name: ticketing-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Kafka: events between services (booking -> payment -> booking -> notification).
+  # Single node in KRaft mode, so no Zookeeper is needed.
+  # The default config listens on localhost:9092, which is what the services use.
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: ticketing-kafka
+    ports:
+      - "9092:9092"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
