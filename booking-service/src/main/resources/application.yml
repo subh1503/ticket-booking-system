@@ -1,0 +1,37 @@
+# booking-service
+server:
+  port: 8083
+
+spring:
+  application:
+    name: booking-service
+
+  # Connection to the shared Postgres container from docker-compose.yml
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ticketing
+    username: app
+    password: app
+
+  jpa:
+    open-in-view: false             # close the DB connection once the request's service call ends
+    hibernate:
+      ddl-auto: validate            # Flyway creates tables, Hibernate only checks they match the entities
+    properties:
+      hibernate.default_schema: booking  # this service only uses its own schema
+
+  flyway:
+    schemas: booking                     # Flyway creates this schema and runs db/migration/*.sql inside it
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
