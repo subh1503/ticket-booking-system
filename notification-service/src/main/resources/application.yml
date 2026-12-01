@@ -1,0 +1,18 @@
+# notification-service: no database. It only reads events from Kafka.
+server:
+  port: 8085
+
+spring:
+  application:
+    name: notification-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+  # Mail server settings (spring.mail.*) are added when email sending is built.
+  # Until then, notifications are written to the log.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

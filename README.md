@@ -2,13 +2,14 @@
 
 A movie ticket booking backend built as Spring Boot microservices. It solves one hard problem: **when thousands of users try to book the same seat at the same moment, exactly one of them gets it.**
 
-> **Status:** 🚧 Work in progress. This README describes the target design and is updated as each part is built. See the [Roadmap](#roadmap) for what's done.
+> **Status:** 🚧 Work in progress. The project skeleton is done: all 7 modules build, every service starts against Postgres, Redis and Kafka in Docker, and the startup tests pass. Business features come next. See the [Roadmap](#roadmap).
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.x-6DB33F)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-blue)
-![Redis](https://img.shields.io/badge/Redis-DC382D)
-![Kafka](https://img.shields.io/badge/Kafka-231F20)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.0.3-6DB33F)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)
+![Redis](https://img.shields.io/badge/Redis-7-DC382D)
+![Kafka](https://img.shields.io/badge/Kafka-3.8-231F20)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 ---
@@ -59,13 +60,33 @@ The frontend only talks to the gateway. **booking-service is the core:** it lock
 
 ## Tech stack
 
-- **Backend:** Java 21, Spring Boot 3, Spring Cloud Gateway, Spring Security + JWT, Spring Data JPA / Hibernate
-- **Data:** PostgreSQL (one schema per service), Flyway migrations, Redis
-- **Messaging:** Apache Kafka
-- **Resilience:** Resilience4j
-- **Testing:** JUnit 5, Mockito, Testcontainers
-- **Frontend:** React + Vite
-- **DevOps:** Docker Compose, GitHub Actions, Maven
+| Area | Technology | Version |
+| --- | --- | --- |
+| Language | Java (Eclipse Temurin) | 21 |
+| Framework | Spring Boot | 3.5.16 |
+| Gateway | Spring Cloud Gateway (WebFlux) | Spring Cloud 2025.0.3 |
+| Security | Spring Security + JWT | via Boot |
+| Persistence | Spring Data JPA / Hibernate, Flyway | via Boot |
+| Database | PostgreSQL (one schema per service) | 16 |
+| Cache / locks | Redis | 7 |
+| Messaging | Apache Kafka (KRaft, no Zookeeper) | 3.8.0 |
+| Build | Maven (wrapper included) | 3.9+ / wrapper 3.10.2 |
+| Testing | JUnit 5, Mockito, Spring Boot Test; Testcontainers planned | via Boot |
+| Resilience | Resilience4j | planned |
+| Frontend | React + Vite | planned |
+| DevOps | Docker Compose; GitHub Actions planned | — |
+
+Dependencies per service:
+
+| Module | Main dependencies |
+| --- | --- |
+| `common` | Jakarta Validation API, Lombok (plain library, not runnable) |
+| `api-gateway` | `spring-cloud-starter-gateway-server-webflux`, Actuator |
+| `auth-service` | Web, Data JPA, Validation, Security, Actuator, Flyway, PostgreSQL, Lombok |
+| `catalog-service` | Web, Data JPA, Validation, Actuator, Flyway, PostgreSQL, Lombok |
+| `booking-service` | catalog's set + Data Redis, Spring Kafka |
+| `payment-service` | catalog's set + Spring Kafka |
+| `notification-service` | Spring Kafka, Mail, Actuator |
 
 ## Key design decisions
 
@@ -75,24 +96,29 @@ The frontend only talks to the gateway. **booking-service is the core:** it lock
 - **Payments are idempotent.** The booking id is the idempotency key, so a double-clicked "Pay" button charges only once. The amount always comes from booking-service, never from the client.
 - **No Eureka or Config Server.** Docker Compose service names already give service discovery, which keeps the setup small.
 - **Consistent error responses** use RFC 7807 Problem Details.
+- **One Postgres database, one schema per service.** Each service reads and writes only its own schema. Flyway owns every table (`ddl-auto: validate`).
+- **Everything runs in UTC.** Times are stored in UTC and converted to the user's time zone only for display.
 
 ## Project structure
 
 ```
 ticket-booking-system/
-├── pom.xml                  # parent POM (Java 21, Spring Boot 3.x)
-├── docker-compose.yml       # Postgres, Redis, Kafka
+├── pom.xml                  # parent POM: Spring Boot 3.5.16, Java 21, Spring Cloud 2025.0.3
+├── mvnw, mvnw.cmd, .mvn/    # Maven wrapper (no Maven install needed)
+├── docker-compose.yml       # Postgres 16, Redis 7, Kafka 3.8
 ├── common/                  # shared DTOs, events, exceptions
-├── api-gateway/
-├── auth-service/
-├── catalog-service/
-├── booking-service/
-├── payment-service/
-├── notification-service/
-├── frontend/                # React + Vite
-├── docs/                    # architecture diagram, demo GIF
-└── .github/workflows/ci.yml
+├── api-gateway/             # :8080
+├── auth-service/            # :8081
+├── catalog-service/         # :8082
+├── booking-service/         # :8083
+├── payment-service/         # :8084
+├── notification-service/    # :8085
+├── frontend/                # React + Vite (planned)
+├── docs/                    # architecture diagram, demo GIF (planned)
+└── .github/workflows/ci.yml # CI (planned)
 ```
+
+Each service follows the standard layout: `src/main/java/com/ticket/booking/<service>/` for code, `src/main/resources/application.yml` for config, and `src/main/resources/db/migration/` for Flyway SQL scripts.
 
 ## Getting started
 
@@ -101,9 +127,9 @@ ticket-booking-system/
 | Tool | Version |
 | --- | --- |
 | JDK | 21 |
-| Maven | 3.9+ |
-| Node.js | 20 LTS |
-| Docker Desktop | latest |
+| Maven | 3.9+ (optional: use the included `mvnw`) |
+| Docker Desktop | latest (on Windows: WSL 2 + virtualization enabled in BIOS) |
+| Node.js | 20 LTS (only for the frontend, later) |
 
 Check them with:
 
@@ -116,8 +142,6 @@ docker --version
 
 ### Run locally
 
-> These steps will work once the services are built. They are kept here so the setup is easy to follow.
-
 ```bash
 # 1. Clone
 git clone https://github.com/subh1503/ticket-booking-system.git
@@ -125,22 +149,28 @@ cd ticket-booking-system
 
 # 2. Start Postgres, Redis and Kafka
 docker compose up -d
+docker compose ps            # postgres and redis should show "healthy"
 
-# 3. Build all modules
-mvn clean install
+# 3. Build all modules and run the tests (needs step 2)
+./mvnw clean install         # Windows PowerShell: .\mvnw.cmd clean install
 
-# 4. Run a service (repeat for each one)
-mvn -pl auth-service spring-boot:run
-
-# 5. Start the frontend
-cd frontend
-npm install
-npm run dev
+# 4. Run a service (one terminal per service)
+./mvnw -pl auth-service spring-boot:run
 ```
 
-Open http://localhost:5173. All API calls go through the gateway at http://localhost:8080.
+Infrastructure started by Docker Compose:
 
-Health check for any service: `http://localhost:<port>/actuator/health` should return `{"status":"UP"}`.
+| Container | Address | Credentials |
+| --- | --- | --- |
+| `ticketing-postgres` | `localhost:5432`, database `ticketing` | `app` / `app` (local dev only) |
+| `ticketing-redis` | `localhost:6379` | — |
+| `ticketing-kafka` | `localhost:9092` | — |
+
+Check that a service is up: `http://localhost:<port>/actuator/health` should return `{"status":"UP"}`.
+
+Stop everything: `docker compose down` keeps the database data; `docker compose down -v` deletes it.
+
+The frontend (`npm install && npm run dev` in `frontend/`, served at http://localhost:5173) will be added later. All API calls will go through the gateway at http://localhost:8080.
 
 ## API overview
 
@@ -149,7 +179,9 @@ _To be filled in as the endpoints are built._
 ## Roadmap
 
 - [x] Dev environment and repository setup
-- [ ] Multi-module Maven project, Docker Compose for Postgres / Redis / Kafka
+- [x] Multi-module Maven project (parent POM, 6 services + `common`, shared Maven wrapper)
+- [x] Docker Compose for Postgres / Redis / Kafka
+- [x] Service configuration: ports, datasource, schema per service, Redis, Kafka, Actuator health
 - [ ] auth-service: sign up, login, JWT
 - [ ] api-gateway: routing and JWT validation
 - [ ] catalog-service: movies, shows, seat layouts, seed data

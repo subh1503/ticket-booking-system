@@ -1,0 +1,15 @@
+# api-gateway: the single entry point. The frontend only ever calls http://localhost:8080.
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  # Routes to each service are added in Step 2.3.
+  # Redis-based rate limiting is added later.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

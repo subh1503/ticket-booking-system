@@ -1,0 +1,29 @@
+# catalog-service
+server:
+  port: 8082
+
+spring:
+  application:
+    name: catalog-service
+
+  # Connection to the shared Postgres container from docker-compose.yml
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ticketing
+    username: app
+    password: app
+
+  jpa:
+    open-in-view: false             # close the DB connection once the request's service call ends
+    hibernate:
+      ddl-auto: validate            # Flyway creates tables, Hibernate only checks they match the entities
+    properties:
+      "[hibernate.default_schema]": catalog   # this service only uses its own schema
+
+  flyway:
+    schemas: catalog                     # Flyway creates this schema and runs db/migration/*.sql inside it
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
