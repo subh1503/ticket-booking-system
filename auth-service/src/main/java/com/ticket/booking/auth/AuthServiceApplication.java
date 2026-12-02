@@ -9,7 +9,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class AuthServiceApplication {
 
 	public static void main(String[] args) {
-		// Store and handle all times in UTC; convert to IST only when showing them to users
+		// Store and handle all times in UTC; convert to IST only when showing them to
+		// users
 		TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
 		SpringApplication.run(AuthServiceApplication.class, args);
 	}
