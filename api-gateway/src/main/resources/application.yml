@@ -43,3 +43,6 @@ management:
     web:
       exposure:
         include: health,info
+
+jwt:
+  secret: ${JWT_SECRET:FSKVoEDTl+tWHcslLnCGOQcj7L7Hdkc1L3KHOF8j3yARu+U5/wOD1VlZsRfML1DP}
