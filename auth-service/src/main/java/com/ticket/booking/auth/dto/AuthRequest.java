@@ -6,16 +6,16 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter 
-@Setter 
+@Getter
+@Setter
 public class AuthRequest {
 
-    @Email 
-    @NotBlank 
+    @Email
+    @NotBlank
     private String email;
 
-    @NotBlank 
-    @Size (min = 8, max = 20, message = "Password must be at least 8 characters long")
+    @NotBlank
+    @Size(min = 8, max = 20, message = "Password must be at least 8 characters long")
     private String password;
 
 }

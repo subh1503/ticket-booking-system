@@ -1,39 +1,54 @@
 package com.ticket.booking.auth.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.ticket.booking.auth.dom.User;
 import com.ticket.booking.auth.repository.UserRepository;
 
-@Service 
+@Service
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
     }
-
 
     public boolean registerUser(String email, String password) {
 
         boolean userExists = false;
         userExists = userRepository.findByEmail(email).isPresent();
 
-        if(!userExists){
+        if (!userExists) {
             createUser(email, password);
         }
 
         return userExists;
     }
-    
+
     public void createUser(String email, String password) {
         User newUser = new User();
         newUser.setEmail(email);
         newUser.setHashedPassword(passwordEncoder.encode(password));
         userRepository.save(newUser);
+    }
+
+    private static final String BAD_CREDENTIALS = "Invalid email or password";
+
+    public String loginUser(String email, String password) {
+        User user = userRepository.findByEmail(email.toLowerCase())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, BAD_CREDENTIALS));
+
+        if (!passwordEncoder.matches(password, user.getHashedPassword())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, BAD_CREDENTIALS);
+        }
+        return tokenService.generateToken(user.getId(), user.getRole());
     }
 }
