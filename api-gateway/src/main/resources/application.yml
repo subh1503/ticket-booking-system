@@ -1,12 +1,42 @@
-# api-gateway: the single entry point. The frontend only ever calls http://localhost:8080.
+# api-gateway: the single entry point. Clients only ever call http://localhost:8080/api/...
 server:
   port: 8080
 
 spring:
   application:
     name: api-gateway
-  # Routes to each service are added in Step 2.3.
-  # Redis-based rate limiting is added later.
+  cloud:
+    gateway:
+      server:
+        webflux:                       # new property prefix since Spring Cloud 2025.0
+          routes:
+            - id: auth
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - StripPrefix=1        # /api/auth/login -> /auth/login
+
+            - id: catalog
+              uri: http://localhost:8082
+              predicates:
+                - Path=/api/catalog/**
+              filters:
+                - StripPrefix=1
+
+            - id: booking
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/bookings/**
+              filters:
+                - StripPrefix=1
+
+            - id: payment
+              uri: http://localhost:8084
+              predicates:
+                - Path=/api/payments/**
+              filters:
+                - StripPrefix=1
 
 management:
   endpoints:
