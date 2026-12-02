@@ -26,11 +26,12 @@ public class AuthService {
 
     public boolean registerUser(String email, String password) {
 
+        String normalizedEmail = email.toLowerCase();
         boolean userExists = false;
-        userExists = userRepository.findByEmail(email).isPresent();
+        userExists = userRepository.findByEmail(normalizedEmail).isPresent();
 
         if (!userExists) {
-            createUser(email, password);
+            createUser(normalizedEmail, password);
         }
 
         return userExists;
