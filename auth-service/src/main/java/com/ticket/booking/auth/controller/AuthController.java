@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ticket.booking.auth.dto.AuthRequest;
+import com.ticket.booking.auth.dto.TokenResponse;
 import com.ticket.booking.auth.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -33,9 +34,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> loginUser(@Valid @RequestBody AuthRequest user) {
+    public ResponseEntity<TokenResponse> loginUser(@Valid @RequestBody AuthRequest user) {
 
-        String tokenResponse = authService.loginUser(user.getEmail(), user.getPassword());
+        TokenResponse tokenResponse = authService.loginUser(user.getEmail(), user.getPassword());
 
         return ResponseEntity.ok(tokenResponse);
     }

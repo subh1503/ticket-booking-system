@@ -9,10 +9,12 @@ public class TokenResponse {
 
     private Long id;
     private String role;
+    private String token;
 
-    public TokenResponse(Long id, String role) {
+    public TokenResponse(Long id, String role, String token) {
         this.id = id;
         this.role = role;
+        this.token = token;
     }
 
 }
