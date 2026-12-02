@@ -2,7 +2,7 @@
 
 A movie ticket booking backend built as Spring Boot microservices. It solves one hard problem: **when thousands of users try to book the same seat at the same moment, exactly one of them gets it.**
 
-> **Status:** 🚧 Work in progress. The project skeleton is done: all 7 modules build, every service starts against Postgres, Redis and Kafka in Docker, and the startup tests pass. Business features come next. See the [Roadmap](#roadmap).
+> **Status:** 🚧 Work in progress. The project skeleton is done, users can register and log in (JWT), and the API gateway routes requests to the services. Catalog, booking and payment come next. See the [Roadmap](#roadmap).
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F)
@@ -154,9 +154,12 @@ docker compose ps            # postgres and redis should show "healthy"
 # 3. Build all modules and run the tests (needs step 2)
 ./mvnw clean install         # Windows PowerShell: .\mvnw.cmd clean install
 
-# 4. Run a service (one terminal per service)
+# 4. Run the services (one terminal each)
 ./mvnw -pl auth-service spring-boot:run
+./mvnw -pl api-gateway spring-boot:run
 ```
+
+Then call the API through the gateway, e.g. `POST http://localhost:8080/api/auth/register` (see [API overview](#api-overview)).
 
 Infrastructure started by Docker Compose:
 
@@ -170,11 +173,27 @@ Check that a service is up: `http://localhost:<port>/actuator/health` should ret
 
 Stop everything: `docker compose down` keeps the database data; `docker compose down -v` deletes it.
 
-The frontend (`npm install && npm run dev` in `frontend/`, served at http://localhost:5173) will be added later. All API calls will go through the gateway at http://localhost:8080.
+The frontend (`npm install && npm run dev` in `frontend/`, served at http://localhost:5173) is in progress. All API calls go through the gateway at http://localhost:8080.
 
 ## API overview
 
-_To be filled in as the endpoints are built._
+All endpoints are called through the gateway: `http://localhost:8080/api/...`. The gateway removes the `/api` prefix and forwards the request.
+
+| Gateway path | Service |
+| --- | --- |
+| `/api/auth/**` | auth-service (8081) |
+| `/api/catalog/**` | catalog-service (8082) |
+| `/api/bookings/**` | booking-service (8083) |
+| `/api/payments/**` | payment-service (8084) |
+
+### Auth
+
+| Method | Path | Body | Responses |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | `{ "email": "a@test.com", "password": "secret123" }` | `201` created · `409` email already registered · `400` invalid email or password not 8–20 characters |
+| `POST` | `/api/auth/login` | `{ "email": "a@test.com", "password": "secret123" }` | `200` `{ "id": 1, "role": "USER", "token": "eyJ..." }` · `401` invalid email or password · `400` invalid input |
+
+Passwords are stored as BCrypt hashes. The token is a JWT signed with HS256 (`sub` = user id, `role` claim, valid for 1 hour). It will be sent as `Authorization: Bearer <token>` once protected endpoints exist.
 
 ## Roadmap
 
@@ -182,8 +201,9 @@ _To be filled in as the endpoints are built._
 - [x] Multi-module Maven project (parent POM, 6 services + `common`, shared Maven wrapper)
 - [x] Docker Compose for Postgres / Redis / Kafka
 - [x] Service configuration: ports, datasource, schema per service, Redis, Kafka, Actuator health
-- [ ] auth-service: sign up, login, JWT
-- [ ] api-gateway: routing and JWT validation
+- [x] auth-service: sign up, login, JWT
+- [x] api-gateway: routing
+- [ ] api-gateway: JWT validation
 - [ ] catalog-service: movies, shows, seat layouts, seed data
 - [ ] booking-service: Redis seat locks, hold / cancel, auto-expiry of held seats
 - [ ] payment-service: mock payments, idempotency
